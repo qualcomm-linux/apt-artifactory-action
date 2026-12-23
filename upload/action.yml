@@ -132,7 +132,7 @@ runs:
 
 
     - name: Setup JFrog CLI
-      uses: jfrog/setup-jfrog-cli@v5
+      uses: jfrog/setup-jfrog-cli@6675b0cafba62cbd35fa7ea400b8add57b450719 # v5.3.7
       with:
         version: latest
 
