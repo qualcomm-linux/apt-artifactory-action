@@ -119,10 +119,15 @@ runs:
           PROPS="${PROPS};${key}=${val}"
         done
 
-        echo "ALL_FILES=$ALL_FILES" >> $GITHUB_ENV
-        echo "SOURCE_PKG=$SOURCE_PKG" >> $GITHUB_ENV
-        echo "SUITE=$SUITE" >> $GITHUB_ENV
-        echo "PROPS=$PROPS" >> $GITHUB_ENV
+        # Pass parsed values on as step outputs rather than via GITHUB_ENV, so
+        # .changes/provenance content can't inject env vars into later steps.
+        # A random heredoc delimiter keeps embedded newlines from forging outputs.
+        delim="EOF_$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+        {
+          for name in ALL_FILES SOURCE_PKG SUITE PROPS; do
+            printf '%s<<%s\n%s\n%s\n' "${name,,}" "$delim" "${!name}" "$delim"
+          done
+        } >> "$GITHUB_OUTPUT"
 
         echo "Parsed .changes file:"
         echo "  Distribution: $SUITE"
@@ -207,6 +212,10 @@ runs:
         TARGET_BASE_REPO: ${{ inputs.target_base_repo }}
         DEBUG_MODE: ${{ inputs.debug }}
         RUN_ID: ${{ github.run_id }}
+        ALL_FILES: ${{ steps.changes_file.outputs.all_files }}
+        SOURCE_PKG: ${{ steps.changes_file.outputs.source_pkg }}
+        SUITE: ${{ steps.changes_file.outputs.suite }}
+        PROPS: ${{ steps.changes_file.outputs.props }}
       run: |
         TARGET_DIR="$TARGET_BASE_REPO/pool/$SOURCE_PKG/$SUITE/"
 
